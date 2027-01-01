@@ -35,6 +35,39 @@ class ApiIT {
     MockMvc mvc;
 
     @Test
+    @org.springframework.transaction.annotation.Transactional
+    void firstLoginRequiresCodeAndPasswordChange(@Autowired org.springframework.jdbc.core.JdbcTemplate db,
+            @Autowired org.springframework.security.crypto.password.PasswordEncoder encoder) throws Exception {
+        db.update("insert into admin_user(email,full_name,password_hash,activation_hash,role) values(?,?,?,?,?)",
+                "first@example.org", "Test", encoder.encode("temporary"), encoder.encode("test-code"), "ADMIN");
+        String url = "/api/v1/auth/login";
+        String credentials = """
+                {"email":"first@example.org","password":"temporary"}
+                """.trim();
+        var result = mvc.perform(post(url).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(credentials))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.passwordChangeRequired").value(true)).andReturn();
+        var session = result.getRequest().getSession(false);
+        if (session != null) {
+            org.junit.jupiter.api.Assertions.assertNull(session.getAttribute("SPRING_SECURITY_CONTEXT"));
+        }
+        String activation = """
+                {"email":"first@example.org","password":"temporary","activationCode":"test-code","newPassword":"new-password-for-tests"}
+                """;
+        for (String invalid : new String[]{activation.replace("test-code", "wrong"),
+                activation.replace("new-password-for-tests", "short")}) {
+            mvc.perform(post(url).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(invalid))
+                    .andExpect(status().is4xxClientError());
+        }
+        mvc.perform(post(url).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(activation))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("ADMIN"));
+        mvc.perform(post(url).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(credentials))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post(url).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(credentials.replace("temporary", "new-password-for-tests")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("ADMIN"));
+    }
+
+    @Test
     void catalogIsPublicAndHidesDrafts() throws Exception {
         mvc.perform(get("/api/v1/categories")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(7)));
         mvc.perform(get("/api/v1/products")).andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(9));

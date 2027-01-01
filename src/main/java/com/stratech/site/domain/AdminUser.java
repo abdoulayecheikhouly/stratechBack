@@ -27,6 +27,13 @@ public class AdminUser extends AuditedEntity {
     @Column(nullable = false)
     private boolean enabled = true;
 
+    @Column(name = "activation_hash", length = 200)
+    private String activationHash;
+
+    public String getActivationHash() {
+        return activationHash;
+    }
+
     public void update(String email, String fullName, Role role, boolean enabled) {
         this.email = email;
         this.fullName = fullName;
