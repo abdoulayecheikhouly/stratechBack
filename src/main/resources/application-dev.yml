@@ -1,0 +1,14 @@
+# Profil de développement : produits d'exemple et cookies utilisables en HTTP.
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/demo
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+
+logging:
+  level:
+    com.stratech: debug
