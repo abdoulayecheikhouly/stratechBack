@@ -36,10 +36,10 @@ class ApiIT {
 
     @Test
     @org.springframework.transaction.annotation.Transactional
-    void firstLoginRequiresCodeAndPasswordChange(@Autowired org.springframework.jdbc.core.JdbcTemplate db,
+    void firstLoginRequiresPasswordChange(@Autowired org.springframework.jdbc.core.JdbcTemplate db,
             @Autowired org.springframework.security.crypto.password.PasswordEncoder encoder) throws Exception {
-        db.update("insert into admin_user(email,full_name,password_hash,activation_hash,role) values(?,?,?,?,?)",
-                "first@example.org", "Test", encoder.encode("temporary"), encoder.encode("test-code"), "ADMIN");
+        db.update("insert into admin_user(email,full_name,password_hash,password_change_required,role) values(?,?,?,?,?)",
+                "first@example.org", "Test", encoder.encode("temporary"), true, "ADMIN");
         String url = "/api/v1/auth/login";
         String credentials = """
                 {"email":"first@example.org","password":"temporary"}
@@ -51,9 +51,9 @@ class ApiIT {
             org.junit.jupiter.api.Assertions.assertNull(session.getAttribute("SPRING_SECURITY_CONTEXT"));
         }
         String activation = """
-                {"email":"first@example.org","password":"temporary","activationCode":"test-code","newPassword":"new-password-for-tests"}
+                {"email":"first@example.org","password":"temporary","newPassword":"new-password-for-tests"}
                 """;
-        for (String invalid : new String[]{activation.replace("test-code", "wrong"),
+        for (String invalid : new String[]{activation.replace("new-password-for-tests", "            "),
                 activation.replace("new-password-for-tests", "short")}) {
             mvc.perform(post(url).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(invalid))
                     .andExpect(status().is4xxClientError());

@@ -43,7 +43,7 @@ public class AuthController {
         this.contextRepository = contextRepository;
     }
 
-    record ActivationRequired(boolean passwordChangeRequired) {}
+    record PasswordChangeRequired(boolean passwordChangeRequired) {}
 
     @PostMapping("/login")
     Object login(@Valid @RequestBody LoginRequest credentials, HttpServletRequest request,
@@ -52,21 +52,17 @@ public class AuthController {
                 UsernamePasswordAuthenticationToken.unauthenticated(credentials.email(), credentials.password()));
 
         AdminPrincipal principal = (AdminPrincipal) authentication.getPrincipal();
-        if (principal.activationHash() != null) {
-            // Aucune session authentifiée avant la consommation atomique du code.
+        if (principal.passwordChangeRequired()) {
+            // Aucune session authentifiée avant le remplacement du mot de passe provisoire.
             String next = credentials.newPassword();
             if (next == null) {
-                return new ActivationRequired(true);
-            }
-            String code = credentials.activationCode();
-            if (code == null || code.length() > 64 || !encoder.matches(code, principal.activationHash())) {
-                throw new InvalidRequestException("Code d’activation incorrect.");
+                return new PasswordChangeRequired(true);
             }
             if (next.isBlank() || next.length() < 12 || next.getBytes(StandardCharsets.UTF_8).length > 72
-                    || next.equals(credentials.password()) || next.equals(code)) {
+                    || next.equals(credentials.password())) {
                 throw new InvalidRequestException("Choisissez un nouveau mot de passe de 12 caractères minimum et 72 octets maximum.");
             }
-            if (users.activate(principal.id(), encoder.encode(next), principal.activationHash(), principal.passwordHash()) != 1) {
+            if (users.replaceTemporaryPassword(principal.id(), encoder.encode(next), principal.passwordHash()) != 1) {
                 throw new InvalidRequestException("Activation expirée. Reconnectez-vous.");
             }
             authentication = authenticationManager.authenticate(

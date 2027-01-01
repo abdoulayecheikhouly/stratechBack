@@ -9,12 +9,12 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.util.Collection;
 import java.util.List;
 
-public record AdminPrincipal(Long id, String email, String fullName, String passwordHash, Role role, boolean enabled, String activationHash)
+public record AdminPrincipal(Long id, String email, String fullName, String passwordHash, Role role, boolean enabled, boolean passwordChangeRequired)
         implements UserDetails {
 
     static AdminPrincipal of(AdminUser user) {
         return new AdminPrincipal(user.getId(), user.getEmail(), user.getFullName(), user.getPasswordHash(),
-                user.getRole(), user.isEnabled(), user.getActivationHash());
+                user.getRole(), user.isEnabled(), user.isPasswordChangeRequired());
     }
 
     @Override
