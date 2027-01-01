@@ -8,12 +8,13 @@ import java.util.List;
 public record PublicSiteResponse(String siteName, String tagline, String phone, String email, String address,
                                  String openingHours, String accentColor, String secondaryColor, boolean showPrices,
                                  String seoTitle, String seoDescription, boolean maintenance,
-                                 List<PageLink> menu, List<PageLink> footer) {
+                                 List<PageLink> menu, List<PageLink> footer, HomeSectionResponse home) {
 
-    public static PublicSiteResponse of(SiteSettings settings, List<PageLink> menu, List<PageLink> footer) {
+    public static PublicSiteResponse of(SiteSettings settings, List<PageLink> menu, List<PageLink> footer,
+                                        HomeSectionResponse home) {
         return new PublicSiteResponse(settings.getSiteName(), settings.getTagline(), settings.getPhone(),
                 settings.getEmail(), settings.getAddress(), settings.getOpeningHours(), settings.getAccentColor(),
                 settings.getSecondaryColor(), settings.isShowPrices(), settings.getSeoTitle(),
-                settings.getSeoDescription(), settings.isMaintenance(), menu, footer);
+                settings.getSeoDescription(), settings.isMaintenance(), menu, footer, home);
     }
 }

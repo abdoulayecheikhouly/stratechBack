@@ -60,6 +60,9 @@ public class SiteSettings {
     @Column(nullable = false)
     private boolean maintenance;
 
+    @Column(name = "home_title", nullable = false, length = 100)
+    private String homeTitle;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -79,6 +82,15 @@ public class SiteSettings {
         seoDescription = values.seoDescription().strip();
         maintenance = values.maintenance();
         updatedAt = Instant.now();
+    }
+
+    public void renameHomeSection(String title) {
+        homeTitle = title;
+        updatedAt = Instant.now();
+    }
+
+    public String getHomeTitle() {
+        return homeTitle;
     }
 
     public String getSiteName() {

@@ -18,6 +18,7 @@ import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -104,5 +105,40 @@ class ApiIT {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.customerName").exists())
                 .andExpect(jsonPath("$.errors.email").exists());
+    }
+
+    @Test
+    void homeSectionIsPublic() throws Exception {
+        mvc.perform(get("/api/v1/site")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.home.cards", hasSize(3)))
+                .andExpect(jsonPath("$.home.cards[0].image").value("/accueil/informatique.webp"))
+                .andExpect(jsonPath("$.home.cards[0].categorySlug").value("ordinateurs-et-accessoires"));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    @WithMockUser(roles = "ADMIN")
+    void adminReplacesHomeSection() throws Exception {
+        String url = "/api/v1/admin/settings/home";
+        String body = """
+                {"title":"Nos métiers","cards":[
+                  {"title":"Serveurs","text":"","image":"/media/abc-1.webp","categoryId":null},
+                  {"title":"Logiciels","text":"Gestion","image":null,"categoryId":null}]}
+                """;
+        mvc.perform(put(url).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.cards", hasSize(2)));
+        mvc.perform(get("/api/v1/site"))
+                .andExpect(jsonPath("$.home.title").value("Nos métiers"))
+                .andExpect(jsonPath("$.home.cards", hasSize(2)))
+                .andExpect(jsonPath("$.home.cards[0].title").value("Serveurs"));
+        mvc.perform(put(url).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(body.replace("/media/abc-1.webp", "https://exemple.test/x.png")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(roles = "EDITOR")
+    void editorCannotChangeHomeSection() throws Exception {
+        mvc.perform(get("/api/v1/admin/settings/home")).andExpect(status().isForbidden());
     }
 }
