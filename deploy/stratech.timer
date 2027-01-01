@@ -1,0 +1,7 @@
+[Unit]
+Description=Check STRATECH releases
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=5min
+[Install]
+WantedBy=timers.target

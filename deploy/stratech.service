@@ -1,0 +1,8 @@
+[Unit]
+Description=Deploy verified STRATECH main commits
+After=docker.service network-online.target
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/stratech
+ExecStart=/bin/bash /opt/stratech/update.sh
+TimeoutStartSec=40min

@@ -16,3 +16,7 @@ jobs:
       - run: mvn -B -ntp verify
         env:
           DB_PASSWORD: testcontainers-only
+      - run: bash -n deploy/update.sh
+      - run: DB_PASSWORD=test BACK_SHA=test FRONT_SHA=test docker compose -f deploy/compose.yml config -q
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker build -t stratech-backend:$GITHUB_SHA .

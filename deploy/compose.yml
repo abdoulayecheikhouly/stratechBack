@@ -1,0 +1,38 @@
+name: stratech
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: stratech
+      POSTGRES_USER: stratech
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?required}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "stratech"]
+      interval: 5s
+      retries: 20
+  backend:
+    image: stratech-backend:${BACK_SHA:?required}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/stratech
+      DB_PASSWORD: ${DB_PASSWORD:?required}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      FORWARD_HEADERS_STRATEGY: framework
+    volumes:
+      - media:/app/media
+  frontend:
+    image: stratech-frontend:${FRONT_SHA:?required}
+    depends_on: [backend]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18080:80"
+volumes:
+  database:
+  media:
